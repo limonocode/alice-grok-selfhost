@@ -13,21 +13,23 @@ from provider import GrokReply, grok_request
 from settings import TONES
 
 
-HELP = "Скажи «запомни» и короткий факт, «что ты помнишь» или «забудь меня». Чтобы выйти, скажи «пока»."
-TEMPERAMENTS = ("сдержанный", "спокойный", "уравновешенный", "живой", "энергичный")
+HELP = ('Say "remember" and a short fact, "what do you remember?", or "forget me". '
+        'Say "goodbye" to end the session.')
+TEMPERAMENTS = ("reserved", "calm", "balanced", "lively", "energetic")
 CHARACTERS = {
-    "erudite": "Объясняй просто, опирайся на факты, отделяй предположения от проверенного.",
-    "companion": "Говори о себе в женском роде. Выслушивай, поддерживай, шути доброжелательно.",
+    "erudite": "Explain things simply. Distinguish facts from assumptions.",
+    "companion": "Listen closely, be supportive and use kind humor when appropriate.",
 }
+VOICE_WAIT_SECONDS = 2.25
 
 
 def system_prompt(settings):
-    length = "Одно или два предложения." if settings["length"] == "short" else "До четырёх коротких предложений."
+    length = "Use one or two sentences." if settings["length"] == "short" else "Use up to four short sentences."
     role = "\n".join(filter(None, (
-        f"Имя помощника: {settings['name']}. Тон: {TONES[settings['tone']]}. "
-        f"Темперамент: {TEMPERAMENTS[settings['temperament'] - 1]}. {length} "
-        "Пиши разговорным русским языком для озвучивания, без разметки и эмодзи.",
-        CHARACTERS[settings["preset"]], "Не обещай действий, которых навык не выполняет.",
+        f"Your name is {settings['name']}. Use a {TONES[settings['tone']].lower()} tone "
+        f"and a {TEMPERAMENTS[settings['temperament'] - 1]} temperament. {length} "
+        "Use conversational English suitable for speech. Omit markup and emoji.",
+        CHARACTERS[settings["preset"]], "Only offer actions the skill supports.",
         settings["traits"], settings["system_text"])))
     return content_policy.render(settings["prompt"] | {"system_text": role}) + "\n\n" + content_policy.SPEECH
 
@@ -35,15 +37,15 @@ def system_prompt(settings):
 def greeting(settings):
     if settings["greeting"]:
         return settings["greeting"]
-    prefix = {"warm": "Привет", "neutral": "Здравствуйте", "direct": "На связи"}[settings["tone"]]
+    prefix = {"warm": "Hi", "neutral": "Hello", "direct": "Ready"}[settings["tone"]]
     punctuation = "!" if settings["temperament"] >= 4 else "."
-    return f"{prefix}{punctuation} Я {settings['name']}. Скажи «помощь», чтобы узнать команды."
+    return f'{prefix}{punctuation} I am {settings["name"]}. Say "help" to hear the commands.'
 
 
 def response(text, screen=False, end=False):
     data = {"text": text[:1024], "end_session": end}
     if screen and not end:
-        data["buttons"] = [{"title": "Помощь", "hide": True}]
+        data["buttons"] = [{"title": "Help", "hide": True}]
     return {"version": "1.0", "response": data}
 
 
@@ -87,10 +89,10 @@ class Skill:
         command = normalize(phrase)
         if new:
             return response(greeting(settings), screen)
-        if command in {"забудь меня", "удали мои данные"}:
+        if command in {"forget me", "delete my data", "забудь меня", "удали мои данные"}:
             if profile:
                 self.storage.delete_profile(profile)
-            return response("Сохранённые данные профиля удалены." if profile else "У этой сессии нет сохранённого профиля.", screen)
+            return response("Your saved profile data has been deleted." if profile else "This session has no saved profile.", screen)
         if settings["transcripts"] and profile:
             saved = self.storage.replay(profile, turn, settings["retention_days"])
             if saved:
@@ -104,29 +106,30 @@ class Skill:
     def answer(self, command, phrase, profile, turn, settings):
         if content_policy.blocks_request(phrase, settings["prompt"]):
             return content_policy.CONTENT_REFUSAL, False
-        if command in {"пока", "выход", "закрой навык", "до свидания"}:
-            return "До встречи!", True
-        if command in {"помощь", "меню", "что ты умеешь"} or not command:
-            return (HELP if settings["length"] == "short" else "Я умею работать с явными фактами о тебе. " + HELP), False
-        if command in {"кто ты", "как тебя зовут"}:
-            return f"Я {settings['name']}.", False
-        if command in {"что ты помнишь", "что ты обо мне помнишь", "что ты знаешь обо мне"}:
+        if command in {"goodbye", "bye", "exit", "close the skill", "пока", "выход", "закрой навык", "до свидания"}:
+            return "Goodbye!", True
+        if command in {"help", "menu", "what can you do", "помощь", "меню", "что ты умеешь"} or not command:
+            return (HELP if settings["length"] == "short" else "I can save facts you ask me to remember. " + HELP), False
+        if command in {"who are you", "what is your name", "кто ты", "как тебя зовут"}:
+            return f"I am {settings['name']}.", False
+        if command in {"what do you remember", "what do you remember about me", "what do you know about me",
+                       "что ты помнишь", "что ты обо мне помнишь", "что ты знаешь обо мне"}:
             facts = self.storage.facts(profile, settings["retention_days"]) if profile and settings["memory"] else []
-            return ("Я помню: " + ", ".join(facts) if facts else "В моей памяти пока нет сохранённых фактов."), False
-        match = re.match(r"^\s*запомни[\s,:]+(.+)", phrase, flags=re.IGNORECASE | re.DOTALL)
+            return ("I remember this about you. " + ", ".join(facts) if facts else "I do not have any saved facts yet."), False
+        match = re.match(r"^\s*(?:remember(?:\s+that)?|запомни)[\s,:]+(.+)", phrase, flags=re.IGNORECASE | re.DOTALL)
         if match:
             if not settings["memory"] or not profile:
-                return "Память сейчас недоступна для этой сессии.", False
+                return "Memory is unavailable for this session.", False
             fact = " ".join(match[1].split())
             if 1 <= len(fact) <= 160:
                 self.storage.remember(profile, fact)
-                return "Этот факт сохранён.", False
-            return "Скажи один короткий факт, чтобы я его сохранил.", False
+                return "I have saved that fact.", False
+            return "Give me one short fact to save.", False
         key = self.xai_key.get() if settings["grok"] else ""
         if key:
             output = self.ask(phrase, turn, settings, key, profile)
-            return (output or "Сейчас свободный ответ недоступен. Скажи «помощь», чтобы открыть команды."), False
-        return "Доступны локальные команды. Скажи «помощь», чтобы их посмотреть.", False
+            return (output or "I could not get a reply from Grok in this turn. Say “help” for local commands."), False
+        return "Local commands are available. Say “help” to hear them.", False
 
     def complete(self, turn, key, prompt, phrase, model):
         started = monotonic()
@@ -155,7 +158,7 @@ class Skill:
             raise
         future.add_done_callback(lambda _: self.slots.release())
         try:
-            return future.result(timeout=2.25)
+            return future.result(timeout=VOICE_WAIT_SECONDS)
         except FutureTimeout:
             self.storage.voice_timeout(turn)
             return ""

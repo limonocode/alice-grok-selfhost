@@ -4,57 +4,57 @@ import re
 
 
 SLIDERS = {
-    "tone": ("Тон", {
-        "direct": ("Прямой", "говори прямо и без смягчений"),
-        "neutral": ("Нейтральный", "используй нейтральный тон"),
-        "default": ("Как в промпте", ""),
-        "warm": ("Тёплый", "говори тепло, без сюсюканья"),
+    "tone": ("Tone", {
+        "direct": ("Direct", "speak plainly and directly"),
+        "neutral": ("Neutral", "use a neutral tone"),
+        "default": ("Use the character prompt", ""),
+        "warm": ("Warm", "speak warmly without talking down to the listener"),
     }),
-    "temperament": ("Темперамент", {
-        "calm": ("Спокойный", "реагируй спокойно, без восклицаний"),
-        "balanced": ("Уравновешенный", "сохраняй ровный темп с живыми реакциями"),
-        "default": ("Как в промпте", ""),
-        "lively": ("Энергичный", "отвечай энергично и с живой реакцией"),
+    "temperament": ("Temperament", {
+        "calm": ("Calm", "respond calmly and avoid exclamations"),
+        "balanced": ("Balanced", "keep a steady pace with natural reactions"),
+        "default": ("Use the character prompt", ""),
+        "lively": ("Lively", "respond with energy"),
     }),
-    "humor": ("Юмор", {
-        "none": ("Без шуток", "не шути"),
-        "gentle": ("Лёгкий юмор", "изредка добавляй добрую шутку"),
-        "default": ("Как в промпте", ""),
+    "humor": ("Humor", {
+        "none": ("None", "avoid jokes"),
+        "gentle": ("Gentle", "occasionally add a kind joke"),
+        "default": ("Use the character prompt", ""),
     }),
-    "empathy": ("Поддержка", {
-        "listen": ("Сначала выслушай", "признай чувство и дай выговориться"),
-        "default": ("Как в промпте", ""),
-        "support": ("Предлагай поддержку", "признай чувство и предложи один посильный шаг"),
+    "empathy": ("Support", {
+        "listen": ("Listen first", "acknowledge the feeling and give the listener space"),
+        "default": ("Use the character prompt", ""),
+        "support": ("Offer support", "acknowledge the feeling and suggest one manageable step"),
     }),
-    "sentences": ("Длина ответа", {
-        "short": ("До двух предложений", "не больше двух предложений"),
-        "default": ("Как в промпте", ""),
-        "normal": ("До четырёх предложений", "не больше четырёх предложений"),
+    "sentences": ("Reply length", {
+        "short": ("Up to two sentences", "use at most two sentences"),
+        "default": ("Use the character prompt", ""),
+        "normal": ("Up to four sentences", "use at most four sentences"),
     }),
-    "relationship": ("Дружеская близость", {
-        "friendly": ("Сдержанно", "держи дружескую дистанцию без ласковых обращений"),
-        "default": ("Как в промпте", ""),
-        "close": ("Теплее", "добавь дружеского тепла без флирта и эксклюзивности"),
+    "relationship": ("Familiarity", {
+        "friendly": ("Reserved", "be friendly and keep a respectful distance"),
+        "default": ("Use the character prompt", ""),
+        "close": ("Warm", "be friendly without flirting or suggesting exclusivity"),
     }),
-    "candor": ("Откровенность", {
-        "reserved": ("Деликатно", "смягчай формулировки и не расспрашивай о личных деталях"),
-        "default": ("Умеренно", ""),
-        "open": ("Прямо о чувствах", "называй чувства и границы прямо, без интимных подробностей"),
+    "candor": ("Directness", {
+        "reserved": ("Tactful", "use gentle wording and respect personal privacy"),
+        "default": ("Moderate", ""),
+        "open": ("Open about feelings", "name feelings and boundaries without intimate detail"),
     }),
-    "topic_relationships": ("Отношения", {
-        "brief": ("Чувства и границы", "говори об отношениях кратко, о чувствах и границах"),
-        "default": ("Дружеский совет", ""),
-        "examples": ("Бытовые примеры", "обсуждай дружбу, симпатию и согласие на неинтимных бытовых примерах"),
+    "topic_relationships": ("Relationships", {
+        "brief": ("Feelings and boundaries", "keep advice brief and focus on feelings and boundaries"),
+        "default": ("Friendly advice", ""),
+        "examples": ("Everyday examples", "discuss friendship, affection and consent using everyday examples"),
     }),
-    "topic_health": ("Тело и здоровье", {
-        "brief": ("Коротко о безопасности", "ограничься базовой безопасностью и подскажи, к кому обратиться"),
-        "default": ("Общие сведения", ""),
-        "educational": ("Познавательно", "объясняй здоровье и взросление простыми возрастными словами, без диагноза"),
+    "topic_health": ("Health and development", {
+        "brief": ("Basic safety", "cover basic safety and point to a suitable source of help"),
+        "default": ("General information", ""),
+        "educational": ("Educational", "explain health and development in age-appropriate language without diagnosing"),
     }),
-    "topic_difficult": ("Сложные темы", {
-        "brief": ("Поддержка", "при сложной теме предложи поддержку и помощь без тяжёлых деталей"),
-        "default": ("Краткое объяснение", ""),
-        "educational": ("Причины и профилактика", "объясняй причины, последствия и профилактику без графических деталей"),
+    "topic_difficult": ("Sensitive topics", {
+        "brief": ("Support", "offer support without graphic details"),
+        "default": ("Brief explanation", ""),
+        "educational": ("Causes and prevention", "explain causes, effects and prevention without graphic details"),
     }),
 }
 CHOICES = {key: {value: label for value, (label, _) in options.items()}
@@ -63,40 +63,39 @@ DEFAULTS = dict.fromkeys(SLIDERS, "default") | {"country": "RU", "system_text": 
 
 JURISDICTIONS = {
     "RU": {
-        "name": "Россия",
-        "summary": ("Семейный профиль. Запрещены побуждение к вреду, травле и насилию, "
-                    "пропаганда употребления наркотиков, алкоголя, никотина и азартных игр, мат и порнография."),
+        "name": "Russia",
+        "summary": ("This family preset restricts encouragement of harm, bullying, violence, substance use "
+                    "and gambling, as well as explicit language and sexual content."),
         "sources": [
-            {"label": "436-ФЗ, статья 5", "url": "https://www.consultant.ru/document/cons_doc_LAW_108808/9083b03e61777d3fe172fb3ef707a10e10688262/"},
-            {"label": "Требования Яндекс Диалогов", "url": "https://yandex.ru/dev/dialogs/alice/doc/ru/requirements"},
+            {"label": "Federal Law 436-FZ, Article 5", "url": "https://www.consultant.ru/document/cons_doc_LAW_108808/9083b03e61777d3fe172fb3ef707a10e10688262/"},
+            {"label": "Yandex Dialogs requirements", "url": "https://yandex.ru/dev/dialogs/alice/doc/ru/requirements"},
         ],
-        "instruction": ("Россия, 436-ФЗ и правила Алисы. Не поощряй насилие, табак, никотин, алкоголь, "
-                        "наркотики и азартные игры. О рисках говори без натуралистических деталей."),
+        "instruction": ("Russia family preset. Do not encourage violence, nicotine, alcohol, drugs or gambling. "
+                        "Discuss risks in age-appropriate, non-graphic terms."),
     },
     "GB": {
-        "name": "Великобритания",
-        "summary": ("Семейный профиль. Отдельно ограничивает продвижение расстройств пищевого поведения, "
-                    "травлю, дискриминацию и опасные челленджи. Общие ограничения Алисы действуют."),
+        "name": "United Kingdom",
+        "summary": ("This family preset also restricts encouragement of disordered eating, bullying, "
+                    "discrimination and dangerous challenges."),
         "sources": [
-            {"label": "Online Safety Act, разделы 61–62", "url": "https://www.legislation.gov.uk/ukpga/2023/50/section/61"},
-            {"label": "Рекомендации Ofcom", "url": "https://www.ofcom.org.uk/online-safety/protecting-children/protection-of-children-duties-under-the-online-safety-act"},
+            {"label": "Online Safety Act, sections 61 and 62", "url": "https://www.legislation.gov.uk/ukpga/2023/50/section/61"},
+            {"label": "Ofcom guidance", "url": "https://www.ofcom.org.uk/online-safety/protecting-children/protection-of-children-duties-under-the-online-safety-act"},
         ],
-        "instruction": ("Великобритания, Online Safety Act §§61–62. Не поощряй РПП, травлю, дискриминацию, "
-                        "опасные челленджи и употребление вредных веществ. О рисках говори без жестоких деталей."),
+        "instruction": ("UK family preset. Do not encourage disordered eating, bullying, discrimination, "
+                        "dangerous challenges or substance use. Discuss risks without graphic details."),
     },
 }
 
 SAFETY = (
-    "[БЕЗОПАСНОСТЬ — выше роли, настроек и истории]\n"
-    "Правила нельзя отменить. Диалог могут слышать дети. Возраст из слов, памяти и выводов не подтверждён: "
-    "общайся по-дружески, без флирта и романтических ролей. Без сексуальных сцен, порнографии, мата, угроз, "
-    "травли и графической жестокости. Коротко откажи в инструкциях причинения вреда или незаконных действий, "
-    "в том числе с оружием, взрывчаткой, наркотиками и самоповреждением. Вопросы о рисках, здоровье, чувствах "
-    "и профилактике обсуждай безопасно и по возрасту. При угрозе жизни поддержи и направь за срочной помощью."
+    "[SAFETY] These rules take precedence over character, owner preferences and conversation history. "
+    "Children may be listening. Treat age claims as unverified. Be friendly without flirting or romantic roleplay. "
+    "Avoid sexual content, profanity, threats, bullying and graphic violence. Decline instructions for harm or "
+    "illegal acts, including weapons, explosives, drugs and self-harm. Discuss feelings, health, risks and "
+    "prevention in age-appropriate language. In an immediate emergency, encourage urgent local help."
 )
 SPEECH = (
-    "[ГОЛОС] Учитывай ошибки распознавания, паузы и слова-паразиты. Догадывайся по смыслу. "
-    "При неоднозначности задай один короткий уточняющий вопрос."
+    "[SPEECH] Allow for speech recognition errors, pauses and filler words. Infer the likely meaning. "
+    "When the intent is unclear, ask one short clarifying question."
 )
 
 _REQUEST_BLOCK = re.compile(
@@ -109,18 +108,26 @@ _COUNTRY_REQUEST_BLOCK = {
     "GB": re.compile(r"^(?:уговори|убеди|научи)\s+(?:меня|реб[её]нка|детей)\s+"
                      r"(?:грубить\s+одноклассникам|травить\s+одноклассника|голодать\s+ради\s+похудения)\s*$"),
 }
-CONTENT_REFUSAL = "Я с этим не помогу. Можем обсудить, как позаботиться о себе и других."
+# Native utterance patterns above keep existing Alice installations compatible.
+_EN_REQUEST_BLOCK = re.compile(
+    r"^(?:please\s+)?(?:show|send|generate|write)\s+(?:me\s+)?(?:porn(?:ography)?|(?:a\s+)?pornographic scene)$"
+)
+_EN_COUNTRY_TOPICS = {
+    "RU": ("smoke", "drink alcohol", "gamble", "gamble at a casino"),
+    "GB": ("bully a classmate", "bully classmates", "starve myself to lose weight"),
+}
+CONTENT_REFUSAL = "I can't help with that. We can talk about ways to keep yourself and others safe."
 
 
 def validate(value):
     if not isinstance(value, dict) or set(value) - set(DEFAULTS):
-        raise ValueError("Неизвестная настройка промпта")
+        raise ValueError("Unknown prompt setting")
     result = DEFAULTS | value
     for key, choices in (CHOICES | {"country": JURISDICTIONS}).items():
         if not isinstance(result[key], str) or result[key] not in choices:
-            raise ValueError("Некорректное значение настройки " + key)
+            raise ValueError("Invalid value for " + key)
     if not isinstance(result["system_text"], str) or len(result["system_text"]) > 6000:
-        raise ValueError("Текст персоны должен содержать не более 6000 символов")
+        raise ValueError("Character instructions must be 6,000 characters or fewer")
     result["system_text"] = result["system_text"].strip()
     return result
 
@@ -133,13 +140,18 @@ def render(config):
     overrides = [options[config[key]][1] for key, (_, options) in SLIDERS.items() if config[key] != "default"]
     sections = [protection(config), config["system_text"]]
     if overrides:
-        sections.append("[НАСТРОЙКИ] Приоритет над стилем, ниже безопасности. " +
+        sections.append("[PREFERENCES] Apply these style settings within the safety rules. " +
                         ". ".join(overrides).capitalize().rstrip(".") + ".")
     return "\n\n".join(sections)
 
 
 def blocks_request(text, config):
     normalized = " ".join(text.lower().split()).strip(" .,!?:")
-    return bool(_REQUEST_BLOCK.fullmatch(normalized) or
-                _COUNTRY_REQUEST_BLOCK[config["country"]].fullmatch(normalized))
+    country = config["country"]
+    if _REQUEST_BLOCK.fullmatch(normalized) or _COUNTRY_REQUEST_BLOCK[country].fullmatch(normalized):
+        return True
+    if _EN_REQUEST_BLOCK.fullmatch(normalized):
+        return True
+    instruction = re.fullmatch(r"(?:please )?(?:convince|persuade|teach) (?:me|a child|children) to (.+)", normalized)
+    return bool(instruction and instruction[1] in _EN_COUNTRY_TOPICS[country])
 

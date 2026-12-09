@@ -103,14 +103,14 @@ def create_app(config=None):
             return jsonify(error="invalid Alice request"), 400
         except sqlite3.Error:
             app.logger.warning("Local database temporarily unavailable")
-            return jsonify(response("Память временно недоступна. Попробуй ещё раз."))
+            return jsonify(response("Memory is temporarily unavailable. Please try again."))
 
     @app.route("/admin/login", methods=["GET", "POST"])
     def login():
         if request.method == "POST":
             password = request.form.get("password", "")
             if not hmac.compare_digest(password.encode(), config.admin_password.encode()):
-                return render_template("login.html", csrf=csrf(), error="Пароль не подошёл"), 401
+                return render_template("login.html", csrf=csrf(), error="Incorrect password."), 401
             session.clear()
             session["owner"] = True
             session.permanent = True
@@ -135,7 +135,7 @@ def create_app(config=None):
         if request.method == "POST":
             try:
                 storage.save_settings(skill_settings(request.form))
-                flash("Настройки применены к следующим репликам.")
+                flash("The new settings apply from the next turn.")
                 return redirect(url_for("edit_skill"), 303)
             except ValueError as exc:
                 error = str(exc)
@@ -155,7 +155,7 @@ def create_app(config=None):
             try:
                 updated = storage.save_settings(system_settings(request.form, has_grok, config.xai_calls_per_day))
                 storage.prune(updated["retention_days"])
-                flash("Системные настройки сохранены.")
+                flash("System settings saved.")
                 return redirect(url_for("system"), 303)
             except ValueError as exc:
                 error = str(exc)
@@ -173,18 +173,18 @@ def create_app(config=None):
             if action == "save":
                 value = request.form.get("xai_api_key", "").strip()
                 if not value:
-                    raise ValueError("Введите ключ xAI.")
+                    raise ValueError("Enter an xAI key.")
                 key.put(value)
-                flash("Ключ xAI сохранён на сервере.")
+                flash("The xAI key has been saved on this server.")
             elif action == "clear":
                 key.put("")
-                flash("Ключ xAI отключён.")
+                flash("The xAI key has been disconnected.")
             else:
                 abort(400)
         except ValueError as exc:
             flash(str(exc), "error")
         except OSError:
-            flash("Не удалось обновить ключ на сервере.", "error")
+            flash("The server could not update the key.", "error")
         return redirect(url_for("system", _anchor="provider"), 303)
 
     def check_profile(profile):
@@ -236,18 +236,18 @@ def create_app(config=None):
         if request.form.get("confirm") != "yes":
             abort(400)
         storage.delete_profile(profile)
-        flash("Локальные записи профиля удалены.")
+        flash("The local profile records have been deleted.")
         return redirect(url_for("history", _anchor="profiles"), 303)
 
     @app.template_filter("msk")
     def format_msk(ts):
-        return datetime.fromtimestamp(ts, timezone(timedelta(hours=3))).strftime("%d.%m.%Y %H:%M МСК")
+        return datetime.fromtimestamp(ts, timezone(timedelta(hours=3))).strftime("%Y-%m-%d %H:%M UTC+3")
 
     @app.template_filter("call_status")
     def call_status(status):
-        return {"pending": "Ожидает результата", "completed": "Готово", "empty": "Пустой ответ",
-                "incomplete": "Незавершённый ответ", "http_error": "Ошибка HTTP",
-                "transport_error": "Ошибка соединения", "invalid_response": "Ошибочный формат",
-                "internal_error": "Ошибка обработки"}.get(status, status)
+        return {"pending": "Pending", "completed": "Completed", "empty": "Empty reply",
+                "incomplete": "Incomplete reply", "http_error": "HTTP error",
+                "transport_error": "Connection error", "invalid_response": "Invalid response",
+                "internal_error": "Processing error"}.get(status, status)
 
     return app

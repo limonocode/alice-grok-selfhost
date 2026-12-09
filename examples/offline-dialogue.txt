@@ -1,0 +1,11 @@
+Fictional dialogue. All provider responses and token counts are simulated.
+
+(start) → Hi. I am Atlas. Say "help" to hear the commands.
+Remember that I like astronomy. → I have saved that fact.
+What do you remember? → I remember this about you. I like astronomy.
+Why can we see the Moon? → The Moon reflects sunlight.
+{"model": "grok-4.20-0309-non-reasoning", "status": "completed", "input_tokens": 301, "output_tokens": 7, "total_tokens": 308}
+Explain a lunar eclipse. → I could not get a reply from Grok in this turn. Say “help” for local commands.
+Call journal: voice_timeout=true, provider status=completed (simulated).
+Forget me. → Your saved profile data has been deleted.
+Goodbye! → Goodbye!

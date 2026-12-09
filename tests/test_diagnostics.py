@@ -38,11 +38,11 @@ class JournalTest(unittest.TestCase):
         if user:
             session["user"] = {"user_id": "imaginary-account"}
         return self.client.post("/alice/test-webhook", json={"version": "1.0", "meta": {}, "session": session,
-            "request": {"type": "SimpleUtterance", "original_utterance": "Что такое Луна?"}})
+            "request": {"type": "SimpleUtterance", "original_utterance": "What is the Moon?"}})
 
     def test_ledger_privacy_controls_and_delete(self):
         self.store.save_settings({"grok": True})
-        with patch("skill.grok_request", return_value=GrokReply("Спутник Земли.", total_tokens=11, http_status=200)):
+        with patch("skill.grok_request", return_value=GrokReply("Earth’s natural satellite.", total_tokens=11, http_status=200)):
             self.assertEqual(self.request(1).status_code, 200)
             basic = self.store.recent_calls(30)[0]
             self.assertEqual(basic["total_tokens"], 11)
@@ -55,8 +55,8 @@ class JournalTest(unittest.TestCase):
         export = self.store.export_profile(tracked, 30)
         self.assertEqual(len(export["model_calls"]), 2)
         captured = export["model_calls"][1]
-        self.assertIn("БЕЗОПАСНОСТЬ", captured["prompt"])
-        self.assertEqual(captured["output"], "Спутник Земли.")
+        self.assertIn("SAFETY", captured["prompt"])
+        self.assertEqual(captured["output"], "Earth’s natural satellite.")
         anonymous = next(call for call in self.store.recent_calls(30) if not call["profile"])
         self.assertIsNone(self.store.get_call(anonymous["turn"], 30)["utterance"])
         self.store.save_settings({"capture_payloads": False})
@@ -70,6 +70,8 @@ class JournalTest(unittest.TestCase):
     def test_landing_and_private_pages(self):
         page = self.client.get("/", headers={"Host": self.config.domain})
         self.assertEqual(page.status_code, 200)
+        self.assertIn('<html lang="en">', page.text)
+        self.assertNotRegex(page.text, r"[\u0400-\u04ff]")
         self.assertIn('id="setup"', page.text)
         for route in ("/admin", "/admin/skill", "/admin/history", "/admin/system", "/admin/calls/" + "0" * 64):
             self.assertEqual(self.client.get(route).status_code, 303)
@@ -77,4 +79,7 @@ class JournalTest(unittest.TestCase):
         with self.client.session_transaction() as session:
             session["owner"] = True
         for route in ("/admin", "/admin/skill", "/admin/history", "/admin/history?view=calls", "/admin/system"):
-            self.assertEqual(self.client.get(route).status_code, 200)
+            result = self.client.get(route)
+            self.assertEqual(result.status_code, 200)
+            self.assertIn('<html lang="en">', result.text)
+            self.assertNotRegex(result.text, r"[\u0400-\u04ff]")

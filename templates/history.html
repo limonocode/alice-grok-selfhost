@@ -1,54 +1,54 @@
 {% extends "panel.html" %}
-{% block title %}История сообщений{% endblock %}
-{% block heading %}История сообщений{% endblock %}
-{% block intro %}Сохранённые реплики, профили и вызовы Grok на этом сервере.{% endblock %}
+{% block title %}Message history{% endblock %}
+{% block heading %}Message history{% endblock %}
+{% block intro %}Review saved messages, profiles and Grok calls on this server.{% endblock %}
 {% block content %}
-<nav class="view-tabs" aria-label="Вид истории">
-  <a href="{{ url_for('history', profile=profile) }}" {% if view == 'messages' %}aria-current="page"{% endif %}>Реплики</a>
-  <a href="{{ url_for('history', view='calls', profile=profile) }}" {% if view == 'calls' %}aria-current="page"{% endif %}>Вызовы Grok</a>
-  {% if profile %}<a href="{{ url_for('history', view=view) }}">Сбросить фильтр профиля</a>{% endif %}
+<nav class="view-tabs" aria-label="History views">
+  <a href="{{ url_for('history', profile=profile) }}" {% if view == 'messages' %}aria-current="page"{% endif %}>Messages</a>
+  <a href="{{ url_for('history', view='calls', profile=profile) }}" {% if view == 'calls' %}aria-current="page"{% endif %}>Grok calls</a>
+  {% if profile %}<a href="{{ url_for('history', view=view) }}">Clear profile filter</a>{% endif %}
 </nav>
 <section class="card">
   {% if view == 'calls' %}
-  <h2>Вызовы Grok</h2>
+  <h2>Grok calls</h2>
   {% if rows %}<div class="table-wrap"><table>
-  <thead><tr><th>Время</th><th>Модель</th><th>Результат</th><th>Токены вход / выход</th><th>Задержка</th></tr></thead>
+  <thead><tr><th>Time</th><th>Model</th><th>Result</th><th>Input / output tokens</th><th>Latency</th></tr></thead>
   <tbody>{% for row in rows %}<tr>
     <td><a href="{{ url_for('call_detail', turn=row.turn) }}">{{ row.ts|msk }}</a></td><td><code>{{ row.model }}</code></td>
-    <td>{{ row.status|call_status }}{% if row.voice_timeout %}<span class="hint"> · голосовой таймаут</span>{% endif %}</td>
+    <td>{{ row.status|call_status }}{% if row.voice_timeout %}<span class="hint"> · voice timeout</span>{% endif %}</td>
     <td>{{ row.input_tokens if row.input_tokens is not none else '—' }} / {{ row.output_tokens if row.output_tokens is not none else '—' }}</td>
-    <td>{{ row.ms ~ ' мс' if row.ms is not none else '—' }}</td>
-  </tr>{% endfor %}</tbody></table></div>{% else %}<p class="hint">В выбранном периоде вызовов Grok пока нет.</p>{% endif %}
+    <td>{{ row.ms ~ ' ms' if row.ms is not none else '—' }}</td>
+  </tr>{% endfor %}</tbody></table></div>{% else %}<p class="hint">No Grok calls in this period.</p>{% endif %}
   {% else %}
-  <h2>Реплики</h2>
-  {% if not settings.transcripts %}<p class="hint">Запись новых реплик выключена. <a href="{{ url_for('system') }}">Настроить хранение</a></p>{% endif %}
+  <h2>Messages</h2>
+  {% if not settings.transcripts %}<p class="hint">Transcript recording is off. <a href="{{ url_for('system') }}">Change retention settings</a></p>{% endif %}
   {% if rows %}<div class="messages">
   {% for row in rows %}<article>
-    <p class="hint">{{ row.ts|msk }} · <a href="{{ url_for('history', profile=row.profile) }}">Профиль {{ row.profile[:12] }}</a></p>
-    <p><strong>Собеседник</strong> {{ row.phrase }}</p>
-    <p><strong>Навык</strong> {{ row.reply.response.text }}</p>
+    <p class="hint">{{ row.ts|msk }} · <a href="{{ url_for('history', profile=row.profile) }}">Profile {{ row.profile[:12] }}</a></p>
+    <p><strong>Listener</strong> {{ row.phrase }}</p>
+    <p><strong>Assistant</strong> {{ row.reply.response.text }}</p>
   </article>{% endfor %}
-  </div>{% else %}<p class="hint">Сохранённых реплик для этого фильтра пока нет.</p>{% endif %}
+  </div>{% else %}<p class="hint">No saved messages match this filter.</p>{% endif %}
   {% endif %}
   {% if page > 1 or more %}
-  <nav class="pager" aria-label="Страницы истории">
-    {% if page > 1 %}<a href="{{ url_for('history', page=page-1, view=view, profile=profile) }}">Назад</a>{% endif %}
-    <span>Страница {{ page }}</span>
-    {% if more %}<a href="{{ url_for('history', page=page+1, view=view, profile=profile) }}">Далее</a>{% endif %}
+  <nav class="pager" aria-label="History pages">
+    {% if page > 1 %}<a href="{{ url_for('history', page=page-1, view=view, profile=profile) }}">Previous</a>{% endif %}
+    <span>Page {{ page }}</span>
+    {% if more %}<a href="{{ url_for('history', page=page+1, view=view, profile=profile) }}">Next</a>{% endif %}
   </nav>
   {% endif %}
 </section>
-<section class="card profiles" id="profiles"><h2>Локальные профили</h2>
+<section class="card profiles" id="profiles"><h2>Local profiles</h2>
 {% if profiles %}<div class="table-wrap"><table>
-  <thead><tr><th>Профиль</th><th>Факты</th><th>Реплики</th><th>Вызовы</th><th>Обновлён</th><th>Данные</th></tr></thead>
+  <thead><tr><th>Profile</th><th>Facts</th><th>Messages</th><th>Calls</th><th>Last updated</th><th>Data</th></tr></thead>
   <tbody>{% for item in profiles %}<tr>
     <td><a href="{{ url_for('history', profile=item.profile, view=view) }}"><code>{{ item.profile[:12] }}</code></a></td>
     <td>{{ item.facts }}</td><td>{{ item.turns }}</td><td>{{ item.calls }}</td><td>{{ item.latest|msk }}</td>
     <td><a href="{{ url_for('export', profile=item.profile) }}">JSON</a>
-      <details><summary>Удаление</summary><form method="post" action="{{ url_for('delete', profile=item.profile) }}">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><label class="check"><input type="checkbox" name="confirm" value="yes" required> Удалить записи этого профиля</label><button class="secondary">Удалить</button>
+      <details><summary>Delete profile</summary><form method="post" action="{{ url_for('delete', profile=item.profile) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><label class="check"><input type="checkbox" name="confirm" value="yes" required> Delete all records for this profile</label><button class="secondary">Delete</button>
       </form></details>
     </td></tr>{% endfor %}
-  </tbody></table></div>{% else %}<p class="hint">Профили появятся после сохранения факта, реплики или связанного вызова Grok.</p>{% endif %}
+  </tbody></table></div>{% else %}<p class="hint">Profiles appear after a fact, a transcript or a linked Grok call is saved.</p>{% endif %}
 </section>
 {% endblock %}

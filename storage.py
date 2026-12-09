@@ -35,6 +35,15 @@ class Storage:
               CREATE INDEX IF NOT EXISTS grok_log_ts ON grok_log(ts DESC);
               CREATE INDEX IF NOT EXISTS grok_log_profile ON grok_log(profile);
             """)
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+                row = db.execute("SELECT body FROM settings WHERE id=1").fetchone()
+                if row:
+                    saved = json.loads(row[0])
+                    if saved.get("name") == "Мой помощник":
+                        saved["name"] = DEFAULTS["name"]
+                        db.execute("UPDATE settings SET body=? WHERE id=1", (json.dumps(saved, ensure_ascii=False),))
+                db.execute("PRAGMA user_version=1")
 
     @contextmanager
     def db(self):

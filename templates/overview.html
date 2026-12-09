@@ -1,9 +1,9 @@
 {% extends "panel.html" %}
-{% block intro %}Управляйте навыком Яндекс Алисы на своём сервере.{% endblock %}
+{% block intro %}Manage the voice skill running on your server.{% endblock %}
 {% block content %}
 <div class="overview-grid">
-  <section class="card"><h2><a href="{{ url_for('edit_skill') }}">Настройки навыка</a></h2><p>Характер, приветствие, семейный профиль и собранный System.</p></section>
-  <section class="card"><h2><a href="{{ url_for('history') }}">История сообщений</a></h2><p>Реплики, профили и диагностика вызовов Grok.</p></section>
-  <section class="card"><h2><a href="{{ url_for('system') }}">Системные настройки</a></h2><p>Webhook, ключ xAI, модель, лимит и хранение данных.</p></section>
+  <section class="card"><h2><a href="{{ url_for('edit_skill') }}">Skill settings</a></h2><p>Character, greeting, family preset and system prompt preview.</p></section>
+  <section class="card"><h2><a href="{{ url_for('history') }}">Message history</a></h2><p>Saved messages, profiles and Grok call diagnostics.</p></section>
+  <section class="card"><h2><a href="{{ url_for('system') }}">System settings</a></h2><p>Webhook, xAI credentials, model, quota and data retention.</p></section>
 </div>
 {% endblock %}

@@ -1,16 +1,17 @@
-# Alice Grok Selfhost
+# Grok in a voice turn
 
-This is a deployable Russian-language voice skill for Yandex Alice. An owner runs it on their server, edits the character and family settings, and can connect a Grok API key for open-ended replies. The skill falls back to local voice commands when an answer misses the voice deadline. Local facts, transcripts and diagnostics use SQLite.
+I built this self-hosted template after operating Big Umnik, a voice assistant for Yandex Alice. A speaker needs to answer within a short turn. I wanted another developer to be able to reproduce what the listener hears when Grok is fast, and what happens when the same integration runs out of time.
 
-## Where Grok is used
+## Run the public example
 
-- [provider.py](provider.py) calls the xAI Responses API with the current utterance and compiled system instructions. This server sends neither stored profiles nor earlier turns to xAI.
-- [skill.py](skill.py) handles the voice deadline, bounded provider concurrency and fallback. [storage.py](storage.py) records call results, model, latency, HTTP status and token counts. Prompt and response capture is opt-in.
-- During development, a real `grok-4.20-0309-non-reasoning` call on 9 December 2026 proposed extracting token count normalization into a separate function. I incorporated that structure, added validation for malformed optional fields, and added [regression tests](tests/test_diagnostics.py). The development request contained only a small source excerpt.
-- The private lab exercised Grok with fictional conversations across two skills and three assistant personas. It verified that the stable System in actual calls matched the editor preview. The public package intentionally uses synthetic data for reproduction.
+The offline demo sends fictional Alice webhook requests through the Flask application. A completed provider reply reaches the listener. A deliberately delayed reply triggers the local fallback, and the journal records the eventual provider outcome separately. The demo uses a temporary SQLite database and a simulated provider. The comparison in CI uses the checked-in transcript. [Demo output](examples/offline-dialogue.txt) · [Demo source](demo.py) · [CI](https://github.com/limonocode/alice-grok-selfhost/actions/workflows/test.yml)
 
-## Try it
+## Where Grok contributed
 
-Run `python3 demo.py` after installing the requirements. The script runs keyless voice commands and a mock Grok call, inspects the saved diagnostics and removes the demo profile. To test real model inference, add your own xAI key in the owner panel and enable Grok.
+- **Runtime.** With an owner-provided key, the skill sends the current utterance and the compiled system instructions to the xAI Responses API. The owner controls the model and daily limit. The runtime has two provider slots and waits up to 2.25 seconds on each admitted voice turn. [Provider](provider.py) · [Voice handler](skill.py)
+- **Development.** On December 9, 2026, I used the xAI API with `grok-4.20-0309-non-reasoning` to review token-usage parsing. Grok suggested extracting a helper. I adapted it so that malformed optional usage fields preserve the answer and added regression tests. The saved API receipt reports 725 total tokens for this development call. [Implementation at the original commit](https://github.com/limonocode/alice-grok-selfhost/blob/45c150cd388728b722d639db542281bf53f307a3/provider.py) · [Original regression tests](https://github.com/limonocode/alice-grok-selfhost/blob/45c150cd388728b722d639db542281bf53f307a3/tests/test_diagnostics.py)
+- **Live integration check.** In a separate lab I tested three persona configurations across two skills and compared the prompt preview with the instructions sent to Grok. Three scripted sessions on December 9 produced seven recorded model calls. All seven returned HTTP 200 on `grok-4.20-0309-non-reasoning`. They used 6,309 tokens in total. Call durations recorded by the lab ranged from 634 to 2,266 ms. The CSV groups calls by scripted session and includes only model, timing, HTTP status and token counts. These timings cover individual model calls in the lab. Measuring end-to-end voice latency is part of the next experiment. [Seven recorded calls](examples/live-lab-calls.csv)
 
-For the next phase I want to compare Grok models on 50 reproducible Russian voice dialogues. I would report the share of turns that get a substantive answer before the voice deadline, latency percentiles, and tokens per completed turn. I would publish the scenarios and aggregated metrics without storing real user transcripts in the benchmark.
+## Next experiment
+
+With access through Grok for Builders, I would run two available Grok models against the same 50 synthetic voice scenarios. For each model I would publish the model ID, run date, turn count, fraction of substantive answers before the deadline, p95 webhook latency and provider-reported token usage. The report would include the fallback rate and estimated cost per completed answer, counting usage from late calls. A few representative transcripts would show exactly where a model comparison changes what a listener hears.

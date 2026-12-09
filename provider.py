@@ -96,7 +96,7 @@ class XAIKey:
     def put(self, value):
         value = value.strip()
         if value and not re.fullmatch(r"[a-zA-Z0-9._-]{16,512}", value):
-            raise ValueError("Проверьте формат ключа xAI.")
+            raise ValueError("Check the xAI key format.")
         with NamedTemporaryFile(mode="w", encoding="ascii", dir=self.path.parent, delete=False) as file:
             path = file.name
             try:

@@ -1,26 +1,26 @@
 {% extends "panel.html" %}
-{% block title %}Вызов Grok{% endblock %}
-{% block heading %}Вызов Grok{% endblock %}
+{% block title %}Grok call{% endblock %}
+{% block heading %}Grok call{% endblock %}
 {% block intro %}{{ call.ts|msk }} · {{ call.model }}{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('history', view='calls', profile=call.profile) }}">К журналу вызовов</a></p>
+<p><a href="{{ url_for('history', view='calls', profile=call.profile) }}">Back to call history</a></p>
 <section class="card">
-  <h2>Диагностика</h2>
+  <h2>Diagnostics</h2>
   <dl class="call-metrics">
-    <div><dt>Результат</dt><dd>{{ call.status|call_status }}</dd></div>
-    <div><dt>Задержка</dt><dd>{{ call.ms ~ ' мс' if call.ms is not none else '—' }}</dd></div>
+    <div><dt>Result</dt><dd>{{ call.status|call_status }}</dd></div>
+    <div><dt>Latency</dt><dd>{{ call.ms ~ ' ms' if call.ms is not none else '—' }}</dd></div>
     <div><dt>HTTP</dt><dd>{{ call.http_status or '—' }}</dd></div>
-    <div><dt>Вход</dt><dd>{{ call.input_tokens if call.input_tokens is not none else '—' }}</dd></div>
-    <div><dt>Выход</dt><dd>{{ call.output_tokens if call.output_tokens is not none else '—' }}</dd></div>
-    <div><dt>Всего токенов</dt><dd>{{ call.total_tokens if call.total_tokens is not none else '—' }}</dd></div>
-    <div><dt>Из кеша</dt><dd>{{ call.cached_tokens if call.cached_tokens is not none else '—' }}</dd></div>
-    {% if call.response_id %}<div><dt>ID ответа</dt><dd><code>{{ call.response_id }}</code></dd></div>{% endif %}
+    <div><dt>Input tokens</dt><dd>{{ call.input_tokens if call.input_tokens is not none else '—' }}</dd></div>
+    <div><dt>Output tokens</dt><dd>{{ call.output_tokens if call.output_tokens is not none else '—' }}</dd></div>
+    <div><dt>Total tokens</dt><dd>{{ call.total_tokens if call.total_tokens is not none else '—' }}</dd></div>
+    <div><dt>Cached tokens</dt><dd>{{ call.cached_tokens if call.cached_tokens is not none else '—' }}</dd></div>
+    {% if call.response_id %}<div><dt>Response ID</dt><dd><code>{{ call.response_id }}</code></dd></div>{% endif %}
   </dl>
-  {% if call.voice_timeout %}<p class="hint">В голосовом ответе сработал таймаут. Запрос мог завершиться позже.</p>{% endif %}
+  {% if call.voice_timeout %}<p class="hint">The voice turn timed out. The provider may have completed later.</p>{% endif %}
   {% if call.prompt %}
-  <details><summary>System</summary><pre>{{ call.prompt }}</pre></details>
-  <details><summary>Реплика пользователя</summary><pre>{{ call.utterance }}</pre></details>
-  <details><summary>Ответ Grok</summary><pre>{{ call.output or 'Ответа нет' }}</pre></details>
-  {% else %}<p class="hint">Полный текст выключен, недоступен для этой сессии или уже удалён по сроку хранения.</p>{% endif %}
+  <details><summary>System instructions</summary><pre>{{ call.prompt }}</pre></details>
+  <details><summary>User message</summary><pre>{{ call.utterance }}</pre></details>
+  <details><summary>Grok reply</summary><pre>{{ call.output or 'No reply' }}</pre></details>
+  {% else %}<p class="hint">Message content was not captured or has expired.</p>{% endif %}
 </section>
 {% endblock %}

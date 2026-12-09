@@ -1,80 +1,74 @@
-# Мой навык Алисы
+# Alice Grok Selfhost
 
-[English overview and Grok integration](BUILDERS.md)
+A voice skill for Yandex Alice that you can run on your own server. It handles commands such as “remember” locally and can send open-ended questions to the Grok API. Its owner dashboard shows what the listener heard, whether the model answered before the voice deadline, and how many tokens xAI reported.
 
-Шаблон голосового навыка Яндекс Алисы для собственного сервера. Панель владельца управляет персонажем, приветствием, ползунками характера и тем, возрастной политикой, системным промптом, xAI и локальной памятью. Одна установка обслуживает один навык. Для нескольких установок задайте разные имена Compose-проектов и порты `ADMIN_PORT`. На одном сервере с несколькими публичными вебхуками используйте общий HTTPS-прокси на портах 80 и 443.
+[Read the offline dialogue](examples/offline-dialogue.txt) · [Seven live integration calls](examples/live-lab-calls.csv) · [How Grok was used](BUILDERS.md) · [Continuous integration](https://github.com/limonocode/alice-grok-selfhost/actions/workflows/test.yml)
 
-## Быстрый старт
+![The English owner dashboard showing the character controls and compiled system instructions for a fictional assistant](examples/owner-dashboard.png)
 
-Нужны Docker с Compose и Python 3.10+ для генерации настроек. Скачайте или клонируйте этот репозиторий и выполните из его корня:
+## Try a conversation
+
+From a checkout, use Python 3.11 or later. CI runs Python 3.12. The demo creates a temporary database and supplies its own fictional model responses.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python demo.py
+```
+
+The listener saves an astronomy fact, recalls it, asks the model a question and deletes the profile. A second question deliberately exceeds the demo's shortened wait. The listener gets a local fallback. The journal separately records that the simulated provider eventually completed. CI checks the transcript against the example linked above.
+
+## Run the dashboard
 
 ```sh
 python3 configure.py
 docker compose up -d --build
 ```
 
-Откройте `http://127.0.0.1:8080/` для обзора и инструкции или `http://127.0.0.1:8080/admin` для управления. Пароль владельца находится в локальном `.env` в поле `ADMIN_PASSWORD`. Режим без ключа модели уже понимает «помощь», «запомни», «что ты помнишь», «забудь меня» и «пока».
+Open the landing page at `http://127.0.0.1:8080/` or the owner dashboard at `http://127.0.0.1:8080/admin`. The setup script generates the owner password and instance secrets in a local `.env` file with mode `0600`. Use the value of `ADMIN_PASSWORD` to sign in. The script preserves existing configuration on a repeat run.
 
-## Подключить Яндекс Диалоги
+| Dashboard page | What you can do |
+|---|---|
+| Skill settings | Name the assistant, write a greeting, select a character and family content preset, adjust ten speaking-style controls and read the compiled system instructions. |
+| Message history | Inspect saved turns and model-call diagnostics, see which calls missed the voice deadline, export a profile as JSON or delete its records. |
+| System settings | Set the model and daily request limit, manage the xAI key and choose retention and recording settings. |
 
-1. Создайте черновик навыка в [Яндекс Диалогах](https://dialogs.yandex.ru/developer/). Для личного использования выберите приватный доступ. Скопируйте ID навыка из общих сведений.
-2. Направьте домен на IP сервера. Откройте TCP 80 и 443 для Caddy. Остальные входящие порты настройте по политике своего хоста.
-3. На чистом сервере выполните:
+In **System settings**, save your own xAI key, select a text model your account can access and enable Grok replies. The server sends the current utterance and compiled instructions to the Responses API with `store: false`. Prior turns, saved facts and profile identifiers stay local. The owner-saved key takes precedence over `XAI_API_KEY` from the environment, including when you disconnect it. [xAI Responses API](https://docs.grok.com/developers/rest-api-reference/inference/responses) · [Grok models](https://docs.grok.com/developers/models)
+
+The application waits up to **2.25 seconds** for the provider future. Errors, timeouts, an exhausted daily quota or both provider slots being busy all produce a local reply. The dashboard records attempts admitted to the provider, any HTTP status or usage returned, and whether waiting for the voice reply timed out. The daily attempt limit resets at midnight UTC+3. Configure an account spending limit separately in the provider console.
+
+## Connect a smart speaker
+
+1. Create a draft skill in Yandex Dialogs and copy its skill ID. Point a domain at your server and allow ports 80 and 443 for Caddy.
+2. On a fresh installation, replace the example hostname and skill ID below. On an existing installation, edit `PUBLIC_HOST` and `ALICE_SKILL_ID` in its private `.env`, keep its existing secrets, and run the Compose command.
 
    ```sh
-   python3 configure.py --domain alice.example.org --skill-id UUID-ИЗ-ЯНДЕКСА
+   python3 configure.py --domain alice.example.org --skill-id YOUR_SKILL_UUID
    docker compose --profile public up -d --build
    ```
 
-   Для уже созданной установки измените `PUBLIC_HOST` и `ALICE_SKILL_ID` в существующем `.env`. Сохраните `DATA_KEY`, чтобы открыть прежние профили.
-4. Создайте туннель с рабочего компьютера:
+3. Reach the owner dashboard through a local SSH tunnel. Replace the server login in this example.
 
    ```sh
-   ssh -N -L 8080:127.0.0.1:8080 ваш_пользователь@ваш_сервер
+   ssh -N -L 8080:127.0.0.1:8080 user@alice.example.org
    ```
 
-   Откройте `http://127.0.0.1:8080/admin` и скопируйте Webhook URL из панели. Вставьте его в настройки черновика и сохраните. Caddy получает сертификат для домена. Панель остаётся на loopback порту сервера.
-5. В «Тестировании» проверьте приветствие, «помощь» и «пока». Для проверки памяти авторизованный тестовый пользователь может сказать «запомни, что я люблю астрономию», затем спросить «что ты помнишь». Проверьте запуск на своём устройстве после публикации или включения доступа для приватного навыка.
+4. In **System settings**, copy the webhook URL into the draft skill. Use the Yandex tester to start a session, request help, save a fact with a signed-in test account and end the session. The included proxy serves the public landing page and the configured webhook. The dashboard is available through the loopback port. [Yandex developer console](https://dialogs.yandex.ru/developer/) · [Webhook request format](https://yandex.ru/dev/dialogs/alice/doc/ru/request)
 
-[Документация тестера](https://yandex.ru/dev/dialogs/alice/doc/ru/test) · [Формат вебхука](https://yandex.ru/dev/dialogs/alice/doc/ru/request)
+Each instance serves one skill. For multiple instances, use distinct Compose project names and `ADMIN_PORT` values and a shared HTTPS proxy. `PUBLIC_REPO_URL` controls the GitHub link on the landing page.
 
-## Как хранятся данные
+## Local data
 
-- Факты сохраняются по явной команде авторизованного пользователя. Неавторизованные пользователи работают без постоянного профиля. Ключ профиля вычисляется через HMAC, исходный ID Яндекса в SQLite не записывается.
-- Хранение реплик выключено по умолчанию. Владелец выбирает срок от 1 до 90 дней, выгружает JSON профиля или удаляет его. Команда «забудь меня» удаляет локальные записи пользователя. Удаление из копий резервного хранения выполняет владелец.
-- SQLite хранится в Docker-томе `memory`. При резервном копировании остановите приложение или используйте команду SQLite `.backup`. Сохраняйте `.env` отдельно от резервной копии и GitHub. База не шифруется приложением, используйте средства шифрования своего сервера при необходимости.
-- Значения `SESSION_KEY`, `ADMIN_PASSWORD`, `WEBHOOK_TOKEN` и `DATA_KEY` уникальны для установки. Публичный прокси открывает посадочную страницу и принимает POST на сгенерированный адрес вебхука. Админка доступна с loopback. Если адрес утёк, смените `WEBHOOK_TOKEN`, перезапустите контейнеры и обновите адрес в Яндекс Диалогах.
+Facts are saved on explicit request for signed-in listeners. SQLite uses an HMAC-derived identifier for each profile. The default retention window is 30 days and the owner can select 1–90 days. Transcript recording is off by default. Full model input and output require both transcript recording and explicit capture, with a retention ceiling of seven days. Turning capture off clears captured text. “Forget me” clears the listener's local profile records.
 
-## Опциональный Grok
+The `memory` Docker volume holds the database and any owner-saved xAI key. Use SQLite's backup command or stop the service before copying the database. Keep the instance secrets separately, including `DATA_KEY` to retain access to existing profiles. The host owner manages disk encryption and backup retention.
 
-Введите `XAI_API_KEY` в разделе «Ключ xAI» панели владельца. Сохраните ключ и включите свободные ответы Grok, указав модель и лимит попыток. Поле ключа всегда открывается пустым. Панель записывает ключ в отдельный файл с доступом только для процесса навыка в томе `memory`. Можно задать ключ через серверный `.env`. Значение панели имеет приоритет, в том числе после отключения ключа из панели.
-
-Во внешний API отправляются текущая свободная реплика и собранный системный промпт. Сохранённые факты, идентификаторы профилей и предыдущие реплики остаются в SQLite. Реплика и промпт обрабатываются по правилам провайдера.
-
-Один вызов получает до 2,25 секунды ожидания со стороны приложения. При задержке или ошибке навык возвращает локальный ответ. Панель ограничивает число попыток за день по Москве. Начальное значение задаётся через `XAI_CALLS_PER_DAY`. Для лимита в деньгах используйте бюджет проекта в xAI Console.
-
-[Модели Grok](https://docs.grok.com/developers/models) · [Responses API](https://docs.grok.com/developers/rest-api-reference/inference/responses) · [Справка xAI о хранении запросов](https://docs.grok.com/console/faq/security)
-
-## Возрастная политика
-
-Доступны семейные профили России и Великобритании. Возраст собеседника не подтверждается в запросе Алисы, поэтому откровенность меняет степень прямоты речи, а тематические ползунки регулируют глубину допустимых объяснений. Профиль страны применяет соответствующие инструкции к ответам Grok и правила для явно сформулированных запрещённых просьб. Источники указаны рядом с выбором страны.
-
-## Панель владельца
-
-- **Настройки навыка** управляют именем, приветствием, типом персонажа, ползунками, страной и предпросмотром System.
-- **История сообщений** показывает реплики, профили с экспортом и удалением и отдельный журнал всех попыток, отправленных в Grok. Для каждого вызова видны модель, результат, время, HTTP-статус и сообщённые провайдером токены. Полный текст включается отдельно для авторизованных пользователей, хранится до 7 дней и очищается при отключении.
-- **Системные настройки** показывают домен, ID и адрес вебхука. Здесь же можно задать ключ xAI, модель, лимит попыток и сроки хранения. Домен и ID для новой установки задаёт `configure.py`. В существующей установке меняйте их в приватном `.env` и пересоздавайте контейнеры.
-
-`configure.py` создаёт уникальные секреты и `.env` с правами 0600. Повторный запуск оставляет существующий файл. Для ссылки на репозиторий в шапке укажите `PUBLIC_REPO_URL` в `.env`.
-
-## Проверки
+## Verification
 
 ```sh
-python3 -m pip install -r requirements.txt
-python3 -m unittest discover -s tests -v
-python3 demo.py
+python -m unittest discover -s tests -v
+python demo.py
 ```
 
-В тестах и демо используются вымышленные профили и подмена внешнего вызова. Демо показывает локальную память, ответ, журнал, удаление профиля и выход без сетевого доступа. Перед открытием навыка для пользователей сверьте HTTPS и выполните тот же сценарий в кабинете Яндекса.
-
-В репозиторий входят код, Docker Compose и CI. Секреты и базы создаются при установке. При резервном копировании храните ключ xAI отдельно от общих архивов.
+The workflow runs the tests, verifies the offline dialogue and builds the Docker image. The family presets implement product settings for a mixed-age audience. Their source references appear in the dashboard. [Test workflow](.github/workflows/test.yml) · [MIT license](LICENSE)

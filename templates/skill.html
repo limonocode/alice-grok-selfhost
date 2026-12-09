@@ -1,17 +1,17 @@
 {% extends "panel.html" %}
-{% block title %}Настройки навыка{% endblock %}
-{% block heading %}Настройки навыка{% endblock %}
-{% block intro %}Выберите характер, глубину обсуждения тем и правила голосового ответа.{% endblock %}
+{% block title %}Skill settings{% endblock %}
+{% block heading %}Skill settings{% endblock %}
+{% block intro %}Choose the character, level of detail and speaking style for this skill.{% endblock %}
 {% block content %}
 <div class="layout">
 <form method="post" class="card" id="personality">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <h2>Характер и стиль ответа</h2>
+  <h2>Character and speaking style</h2>
   <div class="columns">
-    <label>Имя помощника<input name="name" required maxlength="64" value="{{ settings.name }}"></label>
-    <label>Тип персонажа<select name="preset">{% for key, label in presets.items() %}<option value="{{ key }}" {% if key == settings.preset %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Assistant name<input name="name" required maxlength="64" value="{{ settings.name }}"></label>
+    <label>Character preset<select name="preset">{% for key, label in presets.items() %}<option value="{{ key }}" {% if key == settings.preset %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
   </div>
-  <label>Своё приветствие<textarea name="greeting" maxlength="360" rows="2" placeholder="Например, Привет! Скажи «помощь», чтобы узнать команды.">{{ settings.greeting }}</textarea></label>
+  <label>Custom greeting<textarea name="greeting" maxlength="360" rows="2" placeholder="Hello! Say “help” to hear what I can do.">{{ settings.greeting }}</textarea></label>
   <div class="columns">
     {% for field, label, choices, index in sliders[:6] %}
     <label>{{ label }}
@@ -20,8 +20,8 @@
     </label>
     {% endfor %}
   </div>
-  <h2>Возрастная политика и темы</h2>
-  <label>Страна<select name="country" aria-describedby="country-notes">{% for code, country in countries.items() %}<option value="{{ code }}" {% if code == settings.prompt.country %}selected{% endif %}>{{ country.name }}</option>{% endfor %}</select></label>
+  <h2>Family settings and sensitive topics</h2>
+  <label>Country preset<select name="country" aria-describedby="country-notes">{% for code, country in countries.items() %}<option value="{{ code }}" {% if code == settings.prompt.country %}selected{% endif %}>{{ country.name }}</option>{% endfor %}</select></label>
   <div id="country-notes">
     {% for code, country in countries.items() %}
     <p class="hint" data-country="{{ code }}" {% if code != settings.prompt.country %}hidden{% endif %}>{{ country.summary }}
@@ -37,14 +37,14 @@
     </label>
     {% endfor %}
   </div>
-  <label>Черты характера для Grok<textarea name="traits" maxlength="500" rows="2">{{ settings.traits }}</textarea></label>
-  <label>Свободные инструкции для системного промпта<textarea name="system_text" maxlength="3000" rows="5">{{ settings.system_text }}</textarea></label>
-  <button type="submit">Сохранить настройки навыка</button>
+  <label>Character traits for Grok<textarea name="traits" maxlength="500" rows="2">{{ settings.traits }}</textarea></label>
+  <label>Additional system instructions<textarea name="system_text" maxlength="3000" rows="5">{{ settings.system_text }}</textarea></label>
+  <button type="submit">Save skill settings</button>
 </form>
-<aside aria-label="Предпросмотр">
+<aside aria-label="Preview">
   <section class="card preview">
-    <h2>Приветствие</h2><p class="speech">{{ greeting }}</p>
-    <details open><summary>Собранный System <span class="hint">{{ prompt|length }} симв.</span></summary><pre>{{ prompt }}</pre></details>
+    <h2>Greeting</h2><p class="speech">{{ greeting }}</p>
+    <details open><summary>Compiled system instructions <span class="hint">{{ prompt|length }} characters</span></summary><pre>{{ prompt }}</pre></details>
   </section>
 </aside>
 </div>
