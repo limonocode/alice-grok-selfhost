@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6f1">
+  <meta name="description" content="Личный навык Яндекс Алисы для своего сервера. Настройте характер помощника, управляйте памятью и подключите Grok по желанию.">
+  <title>Мой навык Алисы — голосовой помощник на своём сервере</title>
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="mast wrap">
+    <a class="brand" href="/" aria-label="Мой навык Алисы, главная"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Мой навык Алисы</a>
+    <nav aria-label="Основная навигация">
+      <a href="#setup">Установка</a><a href="#features">Возможности</a>
+      {% if repository_url %}<a href="{{ repository_url }}">GitHub <b aria-hidden="true">↗</b></a>{% endif %}
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="intro">
+        <p class="eyebrow"><span aria-hidden="true"></span>Проект с открытым кодом</p>
+        <h1 id="headline">Свой навык<br><em>для Алисы</em></h1>
+        <p class="lead">Голосовой помощник Яндекс Алисы на вашем сервере. Задайте ему характер в закрытой панели владельца и подключите Grok для свободных ответов.</p>
+        <div class="actions">
+          <a class="primary" href="#setup">Установить навык <span aria-hidden="true">↓</span></a>
+          {% if owner_access %}<a class="secondary" href="/admin">Панель владельца <span aria-hidden="true">↗</span></a>
+          {% else %}<a class="secondary" href="#features">Что умеет навык</a>{% endif %}
+        </div>
+        <p class="access">Панель открывается локально или через SSH-туннель.</p>
+      </div>
+      <figure class="demo">
+        <figcaption class="demo-heading"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Пример диалога</figcaption>
+        <div class="orbit" aria-hidden="true"></div>
+        <div class="exchange">
+          <div class="turn human"><span>Вы</span><p>Запомни, я люблю астрономию.</p></div>
+          <div class="turn assistant"><span>Навык</span><p>Этот факт сохранён.</p></div>
+        </div>
+        <p class="demo-foot"><span aria-hidden="true"></span>Локальная команда · без Grok</p>
+      </figure>
+    </section>
+    <section id="setup" class="setup" aria-labelledby="install-heading">
+      <div class="wrap">
+        <div class="section-head"><h2 id="install-heading">Как запустить</h2><p>Понадобятся домен, сервер с Docker Compose, Python 3.10+ и черновик навыка в Яндекс Диалогах.</p></div>
+        <ol class="steps">
+          <li>
+            <h3>Разверните навык</h3>
+            <p>Направьте домен на сервер и откройте порты 80 и 443. В корне проекта подставьте свой домен и ID навыка из Диалогов.</p>
+            <pre><code>python3 configure.py \
+  --domain alice.example.org \
+  --skill-id YOUR_SKILL_ID
+docker compose --profile public \
+  up -d --build</code></pre>
+            <p>Скрипт запишет параметры сервера, <code>ALICE_SKILL_ID</code>, пароль владельца и уникальные секреты в <code>.env</code>.</p>
+          </li>
+          <li>
+            <h3>Откройте панель</h3>
+            <p>Панель слушает локальный порт сервера. Для доступа со своего компьютера откройте SSH-туннель, подставив логин и адрес сервера.</p>
+            <pre><code>ssh -N \
+  -L 8080:127.0.0.1:8080 \
+  user@alice.example.org</code></pre>
+            <p>Перейдите на <code>http://127.0.0.1:8080/admin</code> и войдите с паролем <code>ADMIN_PASSWORD</code> из <code>.env</code>.</p>
+          </li>
+          <li>
+            <h3>Подключите Алису</h3>
+            <p>Скопируйте HTTPS-адрес вебхука из панели в настройки черновика Яндекс Диалогов. Сохраните и скажите «помощь» в тестере.</p>
+            <p class="optional"><strong>Хотите свободный диалог?</strong> В системных настройках панели добавьте свой ключ xAI, выберите модель и включите ответы Grok. Локальным командам ключ не нужен.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section id="features" class="features wrap" aria-labelledby="features-heading">
+      <div class="section-head"><h2 id="features-heading">Что можно настроить</h2><p>Одна установка обслуживает один навык. Характер, память и модель вы выбираете в панели владельца.</p></div>
+      <dl class="inventory">
+        <div><dt>Характер помощника</dt><dd>Выберите «Эрудита» или «Собеседницу», дайте помощнику имя и напишите приветствие. Десять ползунков меняют тон, юмор, откровенность и глубину обсуждения тем.</dd></div>
+        <div><dt>Правила разговора</dt><dd>Семейные профили для России и Великобритании задают правила ответа. В предпросмотре System видна полная инструкция, которую получит модель.</dd></div>
+        <div><dt>Команды без модели</dt><dd>«Помощь» подскажет команды, «запомни» сохранит факт, «что ты помнишь» вернёт его. «Забудь меня» удалит данные профиля, а «пока» завершит разговор.</dd></div>
+        <div><dt>Память на сервере</dt><dd>Факты авторизованных пользователей хранятся в SQLite. Запись диалогов включается отдельно. Можно выбрать срок хранения от 1 до 90 дней, выгрузить профиль в JSON или удалить его.</dd></div>
+        <div><dt>Свободные ответы Grok</dt><dd>Задайте модель xAI и суточный лимит попыток. Для ответа в xAI уходят текущая реплика и инструкция System. При ошибке, задержке или исчерпании лимита сработает локальный ответ.</dd></div>
+        <div><dt>Журнал вызовов</dt><dd>Для каждого вызова Grok видны модель, статус и задержка. При ошибке виден её тип, при наличии данных от xAI — расход токенов. Текст запроса и ответа можно сохранять отдельно при включённой записи диалогов.</dd></div>
+        <div><dt>Развёртывание и тесты</dt><dd>Docker Compose запускает приложение, Caddy обслуживает HTTPS. Тесты запускаются локально и в CI с подменой внешнего вызова модели.</dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer class="wrap"><a class="brand" href="/">Мой навык Алисы</a><a href="#setup">К установке <b aria-hidden="true">↑</b></a></footer>
+</body>
+</html>

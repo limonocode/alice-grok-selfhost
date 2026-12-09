@@ -1,0 +1,47 @@
+{% extends "panel.html" %}
+{% block title %}Системные настройки{% endblock %}
+{% block heading %}Системные настройки{% endblock %}
+{% block intro %}Подключение к Алисе, доступ к Grok и сроки хранения.{% endblock %}
+{% block content %}
+<div class="layout">
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Модель и дневной лимит</h2>
+  <div class="columns">
+    <label>Текстовая модель Grok<input name="model" required maxlength="68" value="{{ settings.model }}"></label>
+    <label>Попыток xAI в день<input type="number" name="daily_limit" min="0" max="100" required value="{{ quota }}"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="grok" {% if settings.grok and has_grok %}checked{% endif %} {% if not has_grok %}disabled{% endif %}> Отправлять свободные реплики в Grok</label>
+  <p class="hint">{{ used }} из {{ quota }} попыток сегодня по Москве. В xAI передаются текущая реплика и System.</p>
+  <h2>Память и журнал</h2>
+  <label class="check"><input type="checkbox" name="memory" {% if settings.memory %}checked{% endif %}> Сохранять факты по команде «запомни»</label>
+  <label class="check"><input type="checkbox" name="transcripts" {% if settings.transcripts %}checked{% endif %}> Хранить реплики и ответы авторизованных пользователей</label>
+  <label class="check"><input type="checkbox" name="capture_payloads" {% if settings.capture_payloads %}checked{% endif %}> Сохранять полный System, реплику и ответ Grok</label>
+  <p class="hint">Полный текст сохраняется до 7 дней при включённой истории и только для авторизованных пользователей. Число токенов, время и статус видны в любом режиме.</p>
+  <label>Срок хранения истории и метаданных, дней<input type="number" name="retention_days" min="1" max="90" value="{{ settings.retention_days }}" required></label>
+  <button type="submit">Сохранить системные настройки</button>
+</form>
+<aside aria-label="Подключение">
+  <section class="card preview" id="provider">
+    <h2>Ключ xAI</h2>
+    <p class="hint">{{ 'Ключ задан.' if has_grok else 'Ключ не задан.' }}</p>
+    <form method="post" action="{{ url_for('update_xai_key') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>XAI_API_KEY<input name="xai_api_key" type="password" maxlength="512" autocomplete="off" spellcheck="false"></label>
+      <button name="action" value="save">Сохранить ключ</button>
+      {% if has_grok %}<button class="secondary" name="action" value="clear">Отключить ключ</button>{% endif %}
+    </form>
+  </section>
+  <section class="card preview">
+    <h2>Яндекс Диалоги</h2>
+    <label>PUBLIC_HOST<input readonly value="{{ domain or 'Локальный режим' }}"></label>
+    <label>ALICE_SKILL_ID<input readonly value="{{ skill_id }}"></label>
+    {% if domain %}<label>Webhook URL<input readonly value="{{ webhook_url }}"></label>
+    <p class="hint">Скопируйте этот URL в настройки черновика навыка. Храните адрес в секрете.</p>
+    {% else %}<label>Локальный Webhook URL<input readonly value="{{ webhook_url }}"></label>
+    <p class="hint">Задайте домен и ID навыка в приватном .env и запустите профиль public. Яндекс Диалогам нужен публичный HTTPS-адрес.</p>{% endif %}
+    <a href="{{ url_for('index', _anchor='setup') }}">Инструкция по подключению</a>
+  </section>
+</aside>
+</div>
+{% endblock %}

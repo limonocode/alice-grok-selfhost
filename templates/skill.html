@@ -1,0 +1,51 @@
+{% extends "panel.html" %}
+{% block title %}Настройки навыка{% endblock %}
+{% block heading %}Настройки навыка{% endblock %}
+{% block intro %}Выберите характер, глубину обсуждения тем и правила голосового ответа.{% endblock %}
+{% block content %}
+<div class="layout">
+<form method="post" class="card" id="personality">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Характер и стиль ответа</h2>
+  <div class="columns">
+    <label>Имя помощника<input name="name" required maxlength="64" value="{{ settings.name }}"></label>
+    <label>Тип персонажа<select name="preset">{% for key, label in presets.items() %}<option value="{{ key }}" {% if key == settings.preset %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  </div>
+  <label>Своё приветствие<textarea name="greeting" maxlength="360" rows="2" placeholder="Например, Привет! Скажи «помощь», чтобы узнать команды.">{{ settings.greeting }}</textarea></label>
+  <div class="columns">
+    {% for field, label, choices, index in sliders[:6] %}
+    <label>{{ label }}
+      <input type="range" min="0" max="{{ choices|length - 1 }}" step="1" value="{{ index }}" name="{{ field }}_slider" aria-valuetext="{{ choices[index] }}" data-options='{{ choices|tojson }}'>
+      <output>{{ choices[index] }}</output>
+    </label>
+    {% endfor %}
+  </div>
+  <h2>Возрастная политика и темы</h2>
+  <label>Страна<select name="country" aria-describedby="country-notes">{% for code, country in countries.items() %}<option value="{{ code }}" {% if code == settings.prompt.country %}selected{% endif %}>{{ country.name }}</option>{% endfor %}</select></label>
+  <div id="country-notes">
+    {% for code, country in countries.items() %}
+    <p class="hint" data-country="{{ code }}" {% if code != settings.prompt.country %}hidden{% endif %}>{{ country.summary }}
+      {% for source in country.sources %}<a href="{{ source.url }}">{{ source.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+    </p>
+    {% endfor %}
+  </div>
+  <div class="columns">
+    {% for field, label, choices, index in sliders[6:] %}
+    <label>{{ label }}
+      <input type="range" min="0" max="{{ choices|length - 1 }}" step="1" value="{{ index }}" name="{{ field }}_slider" aria-valuetext="{{ choices[index] }}" data-options='{{ choices|tojson }}'>
+      <output>{{ choices[index] }}</output>
+    </label>
+    {% endfor %}
+  </div>
+  <label>Черты характера для Grok<textarea name="traits" maxlength="500" rows="2">{{ settings.traits }}</textarea></label>
+  <label>Свободные инструкции для системного промпта<textarea name="system_text" maxlength="3000" rows="5">{{ settings.system_text }}</textarea></label>
+  <button type="submit">Сохранить настройки навыка</button>
+</form>
+<aside aria-label="Предпросмотр">
+  <section class="card preview">
+    <h2>Приветствие</h2><p class="speech">{{ greeting }}</p>
+    <details open><summary>Собранный System <span class="hint">{{ prompt|length }} симв.</span></summary><pre>{{ prompt }}</pre></details>
+  </section>
+</aside>
+</div>
+{% endblock %}

@@ -1,4 +1,11 @@
 {$PUBLIC_HOST} {
+    @landing {
+        method GET HEAD
+        path / /static/landing.css
+    }
+    handle @landing {
+        reverse_proxy skill:8000
+    }
     @alice {
         method POST
         path /alice/{$WEBHOOK_TOKEN}

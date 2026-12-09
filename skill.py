@@ -6,10 +6,11 @@ import hmac
 import json
 import re
 from threading import BoundedSemaphore
-from urllib import request
+from time import monotonic
 
 import content_policy
-from settings import DEFAULT_MODEL, TONES
+from provider import GrokReply, grok_request
+from settings import TONES
 
 
 HELP = "Скажи «запомни» и короткий факт, «что ты помнишь» или «забудь меня». Чтобы выйти, скажи «пока»."
@@ -18,11 +19,6 @@ CHARACTERS = {
     "erudite": "Объясняй просто, опирайся на факты, отделяй предположения от проверенного.",
     "companion": "Говори о себе в женском роде. Выслушивай, поддерживай, шути доброжелательно.",
 }
-
-
-class NoRedirect(request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
-        return None
 
 
 def system_prompt(settings):
@@ -53,22 +49,6 @@ def response(text, screen=False, end=False):
 
 def normalize(text):
     return " ".join(text.casefold().replace("ё", "е").strip(" .!?…").split())
-
-
-def grok_request(key, prompt, phrase, model=DEFAULT_MODEL):
-    payload = {"model": model, "instructions": prompt, "input": phrase, "store": False,
-               "tools": [], "max_output_tokens": 240}
-    req = request.Request("https://api.x.ai/v1/responses", data=json.dumps(payload).encode(),
-                          headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    with request.build_opener(NoRedirect()).open(req, timeout=2.1) as result:
-        raw = result.read(131073)
-    if len(raw) > 131072:
-        raise ValueError("response too large")
-    data = json.loads(raw)
-    if data.get("status") != "completed":
-        return ""
-    return " ".join(part["text"] for item in data.get("output", []) if item.get("type") == "message"
-                    for part in item.get("content", []) if part.get("type") == "output_text").strip()
 
 
 class Skill:
@@ -144,26 +124,40 @@ class Skill:
             return "Скажи один короткий факт, чтобы я его сохранил.", False
         key = self.xai_key.get() if settings["grok"] else ""
         if key:
-            output = self.ask(phrase, turn, settings, key)
+            output = self.ask(phrase, turn, settings, key, profile)
             return (output or "Сейчас свободный ответ недоступен. Скажи «помощь», чтобы открыть команды."), False
         return "Доступны локальные команды. Скажи «помощь», чтобы их посмотреть.", False
 
-    def ask(self, phrase, turn, settings, key):
+    def complete(self, turn, key, prompt, phrase, model):
+        started = monotonic()
+        reply = GrokReply(status="internal_error")
+        try:
+            reply = grok_request(key, prompt, phrase, model)
+            return reply.text
+        finally:
+            self.storage.finish_call(turn, round((monotonic() - started) * 1000), reply)
+
+    def ask(self, phrase, turn, settings, key, profile):
         if not self.slots.acquire(blocking=False):
             return ""
         try:
             limit = settings["daily_limit"]
             if limit is None:
                 limit = self.config.xai_calls_per_day
-            if not self.storage.reserve_call(turn, limit):
+            prompt = system_prompt(settings)
+            model = settings["model"]
+            if not self.storage.reserve_call(turn, limit, profile, model, prompt, phrase):
                 self.slots.release()
                 return ""
-            future = self.pool.submit(grok_request, key, system_prompt(settings), phrase, settings["model"])
+            future = self.pool.submit(self.complete, turn, key, prompt, phrase, model)
         except BaseException:
             self.slots.release()
             raise
         future.add_done_callback(lambda _: self.slots.release())
         try:
             return future.result(timeout=2.25)
-        except (FutureTimeout, OSError, ValueError, KeyError, TypeError):
+        except FutureTimeout:
+            self.storage.voice_timeout(turn)
+            return ""
+        except (OSError, ValueError, KeyError, TypeError):
             return ""

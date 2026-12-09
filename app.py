@@ -3,7 +3,6 @@
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 import hmac
-import json
 import os
 import secrets
 import sqlite3
@@ -14,7 +13,7 @@ from flask import Flask, abort, flash, jsonify, redirect, render_template, reque
 
 import content_policy
 from provider import XAIKey
-from settings import Config, PRESETS, panel_settings
+from settings import Config, PRESETS, skill_settings, system_settings
 from skill import Skill, greeting, response, system_prompt
 from storage import Storage
 
@@ -56,14 +55,17 @@ def create_app(config=None):
     @app.before_request
     def private_admin():
         if request.path.startswith("/admin"):
-            host = request.host.partition("]")[0] + "]" if request.host.startswith("[") else request.host.partition(":")[0]
-            if host not in {"127.0.0.1", "localhost", "[::1]"}:
+            if not local_host():
                 abort(404)
             if request.method == "POST":
                 issued = session.get("csrf", "")
                 sent = request.form.get("csrf", "")
                 if not issued or not hmac.compare_digest(sent.encode(), issued.encode()):
                     abort(403)
+
+    def local_host():
+        host = request.host.partition("]")[0] + "]" if request.host.startswith("[") else request.host.partition(":")[0]
+        return host in {"127.0.0.1", "localhost", "[::1]"}
 
     def csrf():
         if "csrf" not in session:
@@ -80,7 +82,7 @@ def create_app(config=None):
 
     @app.get("/")
     def index():
-        return redirect(url_for("admin"), 303)
+        return render_template("landing.html", repository_url=config.repository_url, owner_access=local_host())
 
     @app.get("/health")
     def health():
@@ -121,32 +123,47 @@ def create_app(config=None):
         session.clear()
         return redirect(url_for("login"), 303)
 
-    @app.route("/admin", methods=["GET", "POST"])
+    @app.get("/admin")
     @owner
     def admin():
+        return render_template("overview.html", csrf=csrf())
+
+    @app.route("/admin/skill", methods=["GET", "POST"])
+    @owner
+    def edit_skill():
+        settings, error = storage.settings(), ""
+        if request.method == "POST":
+            try:
+                storage.save_settings(skill_settings(request.form))
+                flash("Настройки применены к следующим репликам.")
+                return redirect(url_for("edit_skill"), 303)
+            except ValueError as exc:
+                error = str(exc)
+        sliders = [(field, label, list(content_policy.CHOICES[field].values()),
+                    list(options).index(settings["prompt"][field]))
+                   for field, (label, options) in content_policy.SLIDERS.items()]
+        prompt = system_prompt(settings)
+        return render_template("skill.html", csrf=csrf(), settings=settings, presets=PRESETS, sliders=sliders,
+            countries=content_policy.JURISDICTIONS, greeting=greeting(settings), prompt=prompt, error=error)
+
+    @app.route("/admin/system", methods=["GET", "POST"])
+    @owner
+    def system():
         settings, error = storage.settings(), ""
         has_grok = bool(key.get())
         if request.method == "POST":
             try:
-                settings = panel_settings(request.form, has_grok)
-                storage.save_settings(settings)
-                storage.prune(settings["retention_days"])
-                flash("Настройки применены к следующим репликам.")
-                return redirect(url_for("admin"), 303)
+                updated = storage.save_settings(system_settings(request.form, has_grok, config.xai_calls_per_day))
+                storage.prune(updated["retention_days"])
+                flash("Системные настройки сохранены.")
+                return redirect(url_for("system"), 303)
             except ValueError as exc:
                 error = str(exc)
-        prune(settings["retention_days"])
         host = f"https://{config.domain}" if config.domain else request.host_url.rstrip("/")
         quota = settings["daily_limit"] if settings["daily_limit"] is not None else config.xai_calls_per_day
-        sliders = [(field, label, list(content_policy.CHOICES[field].values()),
-                    list(options).index(settings["prompt"][field]))
-                   for field, (label, options) in content_policy.SLIDERS.items()]
-        return render_template("admin.html", csrf=csrf(), settings=settings,
-            presets=PRESETS, sliders=sliders, countries=content_policy.JURISDICTIONS,
-            greeting=greeting(settings), prompt=system_prompt(settings), has_grok=has_grok,
-            calls=storage.calls_today(), quota=quota, error=error,
-            profiles=storage.profiles(settings["retention_days"]), webhook_url=host + url_for("webhook", token=config.webhook_token),
-            skill_id=config.skill_id)
+        return render_template("system.html", csrf=csrf(), settings=settings, has_grok=has_grok,
+            used=storage.calls_today(), quota=quota, error=error, domain=config.domain,
+            webhook_url=host + url_for("webhook", token=config.webhook_token), skill_id=config.skill_id)
 
     @app.post("/admin/xai-key")
     @owner
@@ -168,11 +185,40 @@ def create_app(config=None):
             flash(str(exc), "error")
         except OSError:
             flash("Не удалось обновить ключ на сервере.", "error")
-        return redirect(url_for("admin", _anchor="provider"), 303)
+        return redirect(url_for("system", _anchor="provider"), 303)
 
     def check_profile(profile):
         if len(profile) != 64 or any(c not in "0123456789abcdef" for c in profile):
             abort(404)
+
+    @app.get("/admin/history")
+    @owner
+    def history():
+        profile = request.args.get("profile") or None
+        if profile:
+            check_profile(profile)
+        view = "calls" if request.args.get("view") == "calls" else "messages"
+        page = request.args.get("page", 1, type=int)
+        page = min(max(page, 1), 200)
+        settings = storage.settings()
+        days = settings["retention_days"]
+        prune(days)
+        if view == "calls":
+            rows = storage.recent_calls(days, profile, page)
+        else:
+            rows = storage.recent_messages(days, profile, page)
+        return render_template("history.html", csrf=csrf(), settings=settings, profile=profile, view=view, page=page,
+            rows=rows[:50], more=len(rows) > 50 and page < 200, profiles=storage.profiles(days))
+
+    @app.get("/admin/calls/<turn>")
+    @owner
+    def call_detail(turn):
+        check_profile(turn)
+        settings = storage.settings()
+        record = storage.get_call(turn, settings["retention_days"])
+        if record is None:
+            abort(404)
+        return render_template("call.html", csrf=csrf(), call=record)
 
     @app.get("/admin/profiles/<profile>/export")
     @owner
@@ -191,10 +237,17 @@ def create_app(config=None):
             abort(400)
         storage.delete_profile(profile)
         flash("Локальные записи профиля удалены.")
-        return redirect(url_for("admin", _anchor="profiles"), 303)
+        return redirect(url_for("history", _anchor="profiles"), 303)
 
     @app.template_filter("msk")
     def format_msk(ts):
         return datetime.fromtimestamp(ts, timezone(timedelta(hours=3))).strftime("%d.%m.%Y %H:%M МСК")
+
+    @app.template_filter("call_status")
+    def call_status(status):
+        return {"pending": "Ожидает результата", "completed": "Готово", "empty": "Пустой ответ",
+                "incomplete": "Незавершённый ответ", "http_error": "Ошибка HTTP",
+                "transport_error": "Ошибка соединения", "invalid_response": "Ошибочный формат",
+                "internal_error": "Ошибка обработки"}.get(status, status)
 
     return app

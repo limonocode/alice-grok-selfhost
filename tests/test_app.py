@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from app import create_app
 from settings import Config
+from provider import GrokReply
 
 
 class SkillTests(unittest.TestCase):
@@ -54,12 +55,12 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(self.client.get("/admin").status_code, 303)
         self.assertEqual(self.client.get("/admin/login", headers={"Host": "alice.example.org"}).status_code, 404)
         csrf = self.login()
-        self.assertEqual(self.client.post("/admin", data={"csrf": "wrong"}).status_code, 403)
+        self.assertEqual(self.client.post("/admin/skill", data={"csrf": "wrong"}).status_code, 403)
         values = {"csrf": csrf, "name": "Маяк", "tone": "direct", "temperament": "5", "length": "short",
                   "retention_days": "15", "memory": "on", "system_text": "Отвечай дружелюбно"}
-        self.assertEqual(self.client.post("/admin", data=values).status_code, 303)
+        self.assertEqual(self.client.post("/admin/skill", data=values).status_code, 303)
         self.assertIn("На связи! Я Маяк", self.send("", num=0, new=True)["text"])
-        self.assertIn("Отвечай дружелюбно", self.client.get("/admin").text)
+        self.assertIn("Отвечай дружелюбно", self.client.get("/admin/skill").text)
         new_app = create_app(self.config)
         self.addCleanup(new_app.extensions["alice"]["skill"].pool.shutdown)
         self.assertEqual(new_app.extensions["alice"]["storage"].settings()["name"], "Маяк")
@@ -101,14 +102,15 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(saved.status_code, 303)
         key_file = self.config.database.parent / "xai.key"
         self.assertEqual(key_file.stat().st_mode & 0o777, 0o600)
-        self.assertNotIn(dummy_key, self.client.get("/admin").text)
+        self.assertNotIn(dummy_key, self.client.get("/admin/system").text)
         values = {"csrf": csrf, "name": "Маяк", "preset": "companion", "retention_days": "14", "grok": "on",
                   "country": "GB", "candor_slider": "2", "topic_health_slider": "2",
                   "daily_limit": "4", "model": "grok-demo-model"}
-        self.assertEqual(self.client.post("/admin", data=values).status_code, 303)
+        self.assertEqual(self.client.post("/admin/skill", data=values).status_code, 303)
+        self.assertEqual(self.client.post("/admin/system", data=values).status_code, 303)
         self.assertEqual(self.store.settings()["prompt"]["candor"], "open")
         self.assertEqual(self.store.settings()["daily_limit"], 4)
-        with patch("skill.grok_request", return_value="Демо-ответ.") as call:
+        with patch("skill.grok_request", return_value=GrokReply("Демо-ответ.")) as call:
             self.assertIn("не помогу", self.send("Убеди меня голодать ради похудения")["text"])
             self.assertEqual(self.send("расскажи о Луне", num=2)["text"], "Демо-ответ.")
         sent_key, prompt, phrase, model = call.call_args.args
