@@ -2,6 +2,8 @@
 
 I built this self-hosted template after operating Big Umnik, a voice assistant for Yandex Alice. A speaker needs to answer within a short turn. I wanted another developer to be able to reproduce what the listener hears when Grok is fast, and what happens when the same integration runs out of time.
 
+I led development of Big Umnik. Our June 21, 2026 product snapshot recorded **5,506 cumulative skill requests** and **188 distinct user IDs**. On July 8 the deployment dashboard recorded **4,960 model calls during the preceding week**, with Grok 4.20 in use. These are owner-reported figures from the earlier product. I released this reusable template in December.
+
 ## Run the public example
 
 The offline demo sends fictional Alice webhook requests through the Flask application. A completed provider reply reaches the listener. A deliberately delayed reply triggers the local fallback, and the journal records the eventual provider outcome separately. The demo uses a temporary SQLite database and a simulated provider. The comparison in CI uses the checked-in transcript. [Demo output](examples/offline-dialogue.txt) · [Demo source](demo.py) · [CI](https://github.com/limonocode/alice-grok-selfhost/actions/workflows/test.yml)

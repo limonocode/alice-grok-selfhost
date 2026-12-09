@@ -19,6 +19,8 @@ python demo.py
 
 The listener saves an astronomy fact, recalls it, asks the model a question and deletes the profile. A second question deliberately exceeds the demo's shortened wait. The listener gets a local fallback. The journal separately records that the simulated provider eventually completed. CI checks the transcript against the example linked above.
 
+The demo exercises the webhook in English. Use the Yandex tester and a target speaker to check speech recognition and pronunciation for the device's locale.
+
 ## Run the dashboard
 
 ```sh
