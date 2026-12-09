@@ -17,3 +17,12 @@ The offline demo sends fictional Alice webhook requests through the Flask applic
 ## Next experiment
 
 With access through Grok for Builders, I would run two available Grok models against the same 50 synthetic voice scenarios. For each model I would publish the model ID, run date, turn count, fraction of substantive answers before the deadline, p95 webhook latency and provider-reported token usage. The report would include the fallback rate and estimated cost per completed answer, counting usage from late calls. A few representative transcripts would show exactly where a model comparison changes what a listener hears.
+
+The English scenario set and scoring script are available now. They let a reviewer inspect the cases, the success criteria and how late attempts will count toward cost. [Benchmark and 50 scenarios](https://github.com/limonocode/grok-builder-skills/tree/main/benchmarks/voice-deadline)
+
+## Related work
+
+- **Limonchela Reader** extracts an article, asks Grok to write a spoken briefing and can generate an MP3 with Grok Voice. The repository includes an English article and its recorded narration. [Limonchela Reader](https://github.com/limonocode/limonchela-reader)
+- **Grok Builder Skills** publishes workflows adapted from my Grok Bot practice. Alice Voice QA includes a dialogue checker, eleven fictional turns and a failing report. [Grok Builder Skills](https://github.com/limonocode/grok-builder-skills)
+- **Grok and Wordstat** records a real Grok tool call that obtained a cost quote from a running MCP service with the paid lookup disabled. [Wordstat trace](https://github.com/limonocode/grok-builder-skills/tree/main/examples/wordstat-grok)
+- **Yametrika Bulk** is my MIT-licensed CLI for creating Yandex Metrica counters from CSV with a dry run and an audit log. [Yametrika Bulk](https://github.com/limonocode/yametrika-bulk)
