@@ -1,0 +1,17 @@
+{$PUBLIC_HOST} {
+    @alice {
+        method POST
+        path /alice/{$WEBHOOK_TOKEN}
+    }
+    handle @alice {
+        reverse_proxy skill:8000 {
+            transport http {
+                dial_timeout 1s
+                response_header_timeout 4s
+            }
+        }
+    }
+    handle {
+        respond 404
+    }
+}

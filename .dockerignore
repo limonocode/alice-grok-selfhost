@@ -1,0 +1,12 @@
+*
+!requirements.txt
+!app.py
+!settings.py
+!skill.py
+!storage.py
+!templates/
+!templates/**
+!static/
+!static/**
+!provider.py
+!content_policy.py

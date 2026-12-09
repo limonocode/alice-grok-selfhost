@@ -1,0 +1,36 @@
+services:
+  skill:
+    build: .
+    env_file: .env
+    environment:
+      ALICE_DB: /var/lib/alice/alice.sqlite3
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-8080}:8000"
+    volumes:
+      - memory:/var/lib/alice
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    profiles: [public]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - caddy_config:/config
+    depends_on: [skill]
+    restart: unless-stopped
+volumes:
+  memory:
+  tls:
+  caddy_config:
